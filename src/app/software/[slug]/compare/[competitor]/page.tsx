@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { createClient } from "@supabase/supabase-js";
 import CompareClient from "./CompareClient";
 
-const SITE_URL = "https://softwaros-nextjs.vercel.app";
+const SITE_URL = "https://softwareoshub.com";
 
 export const dynamic = "force-dynamic";
 

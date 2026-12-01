@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/login", "/signup", "/settings", "/profile", "/auth/", "/api/"],
     },
-    sitemap: "https://softwaros-nextjs.vercel.app/sitemap.xml",
+    sitemap: "https://softwareoshub.com/sitemap.xml",
   };
 }

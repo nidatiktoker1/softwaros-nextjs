@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-const SITE_URL = "https://softwaros-nextjs.vercel.app";
+const SITE_URL = "https://softwareoshub.com";
 const PAGE_URL = `${SITE_URL}/blog/best-free-video-editing-software-for-pc`;
 
 export const metadata: Metadata = {

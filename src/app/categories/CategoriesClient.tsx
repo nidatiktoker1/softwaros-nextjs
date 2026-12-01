@@ -14,7 +14,7 @@ export default function CategoriesPage() {
       <Seo
         title="All Software Categories — SoftwareOS"
         description="Browse every software category on SoftwareOS, from VPNs and design tools to project management and AI tools. Compare paid and open-source options side by side."
-        canonical="https://softwaros-nextjs.vercel.app/categories"
+        canonical="https://softwareoshub.com/categories"
       />
 
       <section className="container py-20 md:py-28 border-b border-border">

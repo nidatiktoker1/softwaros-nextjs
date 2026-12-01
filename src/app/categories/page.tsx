@@ -4,11 +4,11 @@ import CategoriesClient from "./CategoriesClient";
 export const metadata: Metadata = {
   title: "All Software Categories — Compare Tools by Category | SoftwareOS",
   description: "Browse all 27 software categories on SoftwareOS. Compare paid and open-source tools side by side with real pricing, shortcuts, and AI-powered comparisons. Find the best software for every need.",
-  alternates: { canonical: "https://softwaros-nextjs.vercel.app/categories" },
+  alternates: { canonical: "https://softwareoshub.com/categories" },
   openGraph: {
     title: "All Software Categories — SoftwareOS",
     description: "Browse all 27 software categories on SoftwareOS. Compare paid and open-source tools side by side.",
-    url: "https://softwaros-nextjs.vercel.app/categories",
+    url: "https://softwareoshub.com/categories",
     type: "website",
   },
   twitter: {

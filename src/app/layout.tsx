@@ -5,7 +5,7 @@ import { Providers } from "@/components/Providers";
 import "@/globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://softwaros-nextjs.vercel.app"),
+  metadataBase: new URL("https://softwareoshub.com"),
   verification: {
     google: "t1xiFNMYDWqTVy4n8G4rREKo4cwzXk60B_a930ND1QA",
   },
