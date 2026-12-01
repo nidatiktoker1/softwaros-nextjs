@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { createClient } from "@supabase/supabase-js";
 import HomeClient from "./HomeClient";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "https://softwareoshub.com/" },
+};
 
 export default async function HomePage() {
   let initialList: any[] | undefined;

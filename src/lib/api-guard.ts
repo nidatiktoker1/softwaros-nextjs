@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const ALLOWED_HOSTS = [
+  "softwareoshub.com",
+  "www.softwareoshub.com",
   "softwaros-nextjs.vercel.app",
   "softwaros-nextjs-nidatiktoker1-2993s-projects.vercel.app",
   "localhost:3000",

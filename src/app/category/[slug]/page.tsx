@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { createClient } from "@supabase/supabase-js";
 import CategoryClient from "./CategoryClient";
 
-const SITE_URL = "https://softwaros-nextjs.vercel.app";
+const SITE_URL = "https://softwareoshub.com";
 
 const categoryDescriptions: Record<string, string> = {
   vpn: "Compare the best VPN services for privacy, streaming, and security. Side-by-side pricing, speed, and feature comparisons for both paid and open-source VPNs.",

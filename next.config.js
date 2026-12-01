@@ -12,6 +12,16 @@ const nextConfig = {
   // read inside server-only app/api/*/route.ts files via process.env, which works
   // automatically without this block. Adding them here would ship the secrets to
   // every visitor's browser the moment any client component referenced them.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "softwaros-nextjs.vercel.app" }],
+        destination: "https://softwareoshub.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
