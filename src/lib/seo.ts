@@ -101,6 +101,12 @@ export const TOOL_META_OVERRIDES: Record<string, { title: string; description: s
     description:
       "strongSwan review 2026: free open source IPsec VPN for site to site and remote access, setup basics, pros, cons and alternatives compared.",
   },
+  // Batch 6 chunk 1: prices verified on bitwarden.com, checked 21 Dec 2026.
+  bitwarden: {
+    title: "Bitwarden Review 2026: Free Plan and Premium Price",
+    description:
+      "Bitwarden review 2026: free plan with unlimited devices, Premium $19.80 a year and Families $47.88 checked 21 Dec 2026, pros, cons and alternatives.",
+  },
 };
 
 export const CATEGORY_META_OVERRIDES: Record<string, { title: string; description: string }> = {
@@ -199,10 +205,17 @@ export function subpageTitleMeta(
     };
   }
   if (kind === "shortcuts") {
+    // Verified shortcut sets name the real shortcuts in the meta
+    // (Batch 6 sample: meta updated once content is live).
+    const verifiedMeta: Record<string, string> = {
+      bitwarden:
+        "Bitwarden keyboard shortcuts verified from official docs: Ctrl+Shift+L autofill, Ctrl+Shift+Y extension, Ctrl+Shift+9 generate, Windows and Mac list.",
+    };
     return {
       title: capTitle(`${tool.name} Keyboard Shortcuts 2026: Windows and Mac`),
       description: capDescription(
-        `${tool.name} keyboard shortcuts for Windows and Mac: key combinations and a quick reference list on SoftwareOS.`
+        (tool.slug && verifiedMeta[tool.slug]) ||
+          `${tool.name} keyboard shortcuts for Windows and Mac: key combinations and a quick reference list on SoftwareOS.`
       ),
     };
   }

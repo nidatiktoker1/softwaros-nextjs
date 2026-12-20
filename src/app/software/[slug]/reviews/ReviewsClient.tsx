@@ -8,26 +8,25 @@ import { supabase } from "@/integrations/supabase/client";
 import { Seo } from "@/components/Seo";
 import { subpageTitleMeta } from "@/lib/seo";
 import { SoftwareTabs } from "@/components/SoftwareTabs";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 
+// Real reviews columns: id, software_slug, rating, review_text,
+// helpful_count, created_at. The old client used software_id, text,
+// author_name, team_size and use_case, none of which exist, so fetch
+// returned nothing and every submit failed (Batch 6 fix).
 type Review = {
   id: string;
+  software_slug: string;
   rating: number;
-  text: string;
-  team_size: string | null;
-  use_case: string | null;
-  author_name: string | null;
+  review_text: string;
+  helpful_count: number | null;
   created_at: string;
 };
 
 const schemaForm = z.object({
   rating: z.number().min(1).max(5),
   text: z.string().trim().min(5).max(5000),
-  author_name: z.string().trim().max(100).optional().or(z.literal("")),
-  team_size: z.string().trim().max(50).optional().or(z.literal("")),
-  use_case: z.string().trim().max(200).optional().or(z.literal("")),
 });
 
 const Stars = ({ value, onChange }: { value: number; onChange?: (n: number) => void }) => (
@@ -52,27 +51,33 @@ const ReviewsPage = ({ initialTool, initialReviews }: { initialTool?: any; initi
   const [reviews, setReviews] = useState<Review[]>((initialReviews ?? []) as Review[]);
   const [rating, setRating] = useState(5);
   const [text, setText] = useState("");
-  const [author, setAuthor] = useState("");
-  const [teamSize, setTeamSize] = useState("");
-  const [useCase, setUseCase] = useState("");
+  const [honeypot, setHoneypot] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!sw?.id) return;
+    if (!software) return;
     (async () => {
       const { data } = await supabase
         .from("reviews")
         .select("*")
-        .eq("software_id", sw.id)
+        .eq("software_slug", software)
         .order("created_at", { ascending: false });
-      setReviews((data ?? []) as Review[]);
+      if (data) setReviews(data as Review[]);
     })();
-  }, [sw?.id]);
+  }, [software]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sw?.id) return;
-    const parsed = schemaForm.safeParse({ rating, text, author_name: author, team_size: teamSize, use_case: useCase });
+    if (!software) return;
+    // Honeypot: bots fill the hidden field, humans never see it.
+    if (honeypot) return;
+    // One submit per browser session per tool.
+    const sessionKey = `review-submitted-${software}`;
+    if (typeof window !== "undefined" && sessionStorage.getItem(sessionKey)) {
+      toast({ title: "Already submitted", description: "One review per session for this tool." });
+      return;
+    }
+    const parsed = schemaForm.safeParse({ rating, text });
     if (!parsed.success) {
       toast({ title: "Invalid input", description: parsed.error.issues[0].message, variant: "destructive" });
       return;
@@ -81,12 +86,9 @@ const ReviewsPage = ({ initialTool, initialReviews }: { initialTool?: any; initi
     const { data, error } = await supabase
       .from("reviews")
       .insert({
-        software_id: sw.id,
+        software_slug: software,
         rating,
-        text: parsed.data.text,
-        author_name: author || null,
-        team_size: teamSize || null,
-        use_case: useCase || null,
+        review_text: parsed.data.text,
       })
       .select()
       .single();
@@ -95,9 +97,23 @@ const ReviewsPage = ({ initialTool, initialReviews }: { initialTool?: any; initi
       toast({ title: "Could not submit", description: error.message, variant: "destructive" });
       return;
     }
+    if (typeof window !== "undefined") sessionStorage.setItem(sessionKey, "1");
     setReviews((prev) => [data as Review, ...prev]);
-    setText(""); setAuthor(""); setTeamSize(""); setUseCase(""); setRating(5);
+    setText(""); setRating(5);
     toast({ title: "Review posted", description: "Thanks for the signal." });
+  };
+
+  const markHelpful = async (review: Review) => {
+    const next = (review.helpful_count ?? 0) + 1;
+    const { error } = await supabase
+      .from("reviews")
+      .update({ helpful_count: next })
+      .eq("id", review.id);
+    if (!error) {
+      setReviews((prev) =>
+        prev.map((r) => (r.id === review.id ? { ...r, helpful_count: next } : r))
+      );
+    }
   };
 
   const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
@@ -142,11 +158,15 @@ const ReviewsPage = ({ initialTool, initialReviews }: { initialTool?: any; initi
           <label className="block text-xs font-mono text-muted-foreground mb-2">rating</label>
           <Stars value={rating} onChange={setRating} />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Input placeholder="your name (optional)" value={author} onChange={(e) => setAuthor(e.target.value)} className="font-mono text-sm" maxLength={100} />
-          <Input placeholder="team size (e.g. 1-10)" value={teamSize} onChange={(e) => setTeamSize(e.target.value)} className="font-mono text-sm" maxLength={50} />
-          <Input placeholder="use case (e.g. UI design)" value={useCase} onChange={(e) => setUseCase(e.target.value)} className="font-mono text-sm" maxLength={200} />
-        </div>
+        <input
+          type="text"
+          value={honeypot}
+          onChange={(e) => setHoneypot(e.target.value)}
+          className="hidden"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+        />
         <Textarea
           placeholder="What works, what doesn't?"
           value={text}
@@ -168,21 +188,23 @@ const ReviewsPage = ({ initialTool, initialReviews }: { initialTool?: any; initi
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-3">
                 <span className="text-primary font-mono">{"★".repeat(r.rating)}<span className="text-muted-foreground">{"★".repeat(5 - r.rating)}</span></span>
-                <span className="text-sm">{r.author_name || "anonymous"}</span>
+                <span className="text-sm">anonymous</span>
               </div>
               <span className="text-[10px] font-mono text-muted-foreground">{new Date(r.created_at).toISOString().slice(0, 10)}</span>
             </div>
-            {(r.team_size || r.use_case) && (
-              <div className="text-[10px] font-mono text-muted-foreground mb-2">
-                {[r.team_size, r.use_case].filter(Boolean).join(" • ")}
-              </div>
-            )}
-            <p className="text-sm leading-relaxed whitespace-pre-wrap">{r.text}</p>
+            <p className="text-sm leading-relaxed whitespace-pre-wrap">{r.review_text}</p>
+            <button
+              type="button"
+              onClick={() => markHelpful(r)}
+              className="mt-3 text-xs font-mono text-muted-foreground hover:text-primary transition"
+            >
+              helpful ({r.helpful_count ?? 0})
+            </button>
           </article>
         ))}
         {reviews.length === 0 && (
           <p className="text-center text-muted-foreground font-mono text-sm py-12">
-            no reviews yet. be the first.
+            No reviews yet. Be the first to review {sw?.name ?? software}.
           </p>
         )}
       </div>

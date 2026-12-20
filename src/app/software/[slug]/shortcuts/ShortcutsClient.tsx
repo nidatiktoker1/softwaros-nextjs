@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import type { Shortcut } from "@/lib/types";
+import { getVerifiedShortcuts, verifiedShortcutCount } from "@/content/tools";
+import { VerifiedShortcutsSections } from "@/components/ToolContent";
 
 type OS = "windows" | "mac" | "iphone" | "android";
 type PageShortcut = Shortcut & { category: string };
@@ -142,6 +144,55 @@ const ShortcutsPage = ({ initialTool, initialShortcuts }: { initialTool?: any; i
   if (!data) return <div className="container py-12">Not found. <Link href="/" className="text-primary">← home</Link></div>;
 
   const { title, description } = subpageTitleMeta("shortcuts", data);
+
+  // Batch 6: verified shortcut sets from official docs replace the
+  // generic DB rows. Grouped Windows/Mac tables, direct answer, notes
+  // and FAQs; FAQPage schema is server-rendered in page.tsx.
+  const verified = getVerifiedShortcuts(data.slug);
+  if (verified) {
+    const count = verifiedShortcutCount(verified);
+    return (
+      <div className="container py-10 max-w-6xl">
+        <Seo title={title} description={description} />
+        <nav className="text-xs font-mono text-muted-foreground mb-4 flex flex-wrap gap-2 items-center">
+          <Link href="/" className="hover:text-primary">Home</Link>
+          <span>›</span>
+          {data.category_slug ? (
+            <Link href={`/category/${data.category_slug}`} className="hover:text-primary">{data.category}</Link>
+          ) : (
+            <span>{data.category}</span>
+          )}
+          <span>›</span>
+          <Link href={basePath ?? `/software/${data.slug}`} className="hover:text-primary">{data.name}</Link>
+          <span>›</span>
+          <span className="text-white">Shortcuts</span>
+        </nav>
+        <header className="mb-8">
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight flex flex-wrap items-center gap-4">
+            {data.name} Keyboard Shortcuts 2026: Windows and Mac
+            <span className="rounded-full border border-border bg-[#111111] px-3 py-1 text-sm text-muted-foreground">
+              {count} verified shortcuts
+            </span>
+          </h1>
+        </header>
+        <VerifiedShortcutsSections set={verified} />
+        <p className="text-sm text-muted-foreground">
+          Related:{" "}
+          <Link href={`/software/${data.slug}`} className="text-primary hover:underline font-medium">
+            {data.name} review and pricing
+          </Link>
+          {data.category_slug && (
+            <>
+              {" · "}
+              <Link href={`/category/${data.category_slug}`} className="text-primary hover:underline font-medium">
+                best {String(data.category).toLowerCase()} compared
+              </Link>
+            </>
+          )}
+        </p>
+      </div>
+    );
+  }
 
   const schema = {
     "@context": "https://schema.org",
