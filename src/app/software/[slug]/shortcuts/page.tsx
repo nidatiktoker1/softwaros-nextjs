@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import ShortcutsClient from "./ShortcutsClient";
 
@@ -16,7 +17,7 @@ async function fetchToolAndShortcuts(slug: string) {
     supabase.from("shortcuts").select("*").eq("tool_slug", slug).order("category"),
   ]);
   return {
-    tool: !toolRes.error && toolRes.data ? toolRes.data : undefined,
+    tool: toolRes.error ? undefined : (toolRes.data ?? null),
     shortcuts: !shortcutsRes.error && shortcutsRes.data ? shortcutsRes.data : undefined,
   };
 }
@@ -56,5 +57,6 @@ export default async function ShortcutsPage({ params }: { params: Promise<{ slug
     initialTool = undefined;
     initialShortcuts = undefined;
   }
+  if (initialTool === null) notFound();
   return <ShortcutsClient initialTool={initialTool} initialShortcuts={initialShortcuts} />;
 }

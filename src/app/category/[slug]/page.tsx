@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import CategoryClient from "./CategoryClient";
 
@@ -83,6 +84,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   let initialTools: any[] | undefined;
   let initialCategories: any[] | undefined;
+  let categoryMissing = false;
   try {
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -101,11 +103,16 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
     ]);
     if (!toolsRes.error && toolsRes.data) initialTools = toolsRes.data;
     if (!catsRes.error && catsRes.data) initialCategories = catsRes.data;
+    if (!toolsRes.error && toolsRes.data && !catsRes.error && catsRes.data) {
+      const knownCategory = catsRes.data.some((c: any) => c.slug === slug);
+      if (!knownCategory && toolsRes.data.length === 0) categoryMissing = true;
+    }
   } catch {
     // Server fetch unavailable (e.g. missing env at build time): the client
     // component falls back to its normal browser fetch.
     initialTools = undefined;
     initialCategories = undefined;
   }
+  if (categoryMissing) notFound();
   return <CategoryClient initialTools={initialTools} initialCategories={initialCategories} />;
 }

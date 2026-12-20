@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import SoftwareClient from "./SoftwareClient";
 
@@ -61,21 +62,22 @@ export const dynamic = "force-dynamic";
 
 export default async function SoftwarePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const dbSlug = slug === "vscode" ? "vs-code" : slug;
   let initialTool: any = undefined;
   let initialList: any[] | undefined;
   let initialShortcuts: any[] | undefined;
+  let toolMissing = false;
   try {
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
     const [toolRes, listRes, shortcutsRes] = await Promise.all([
-      supabase.from("tools").select("*").eq("slug", dbSlug).maybeSingle(),
+      supabase.from("tools").select("*").eq("slug", slug).maybeSingle(),
       supabase.from("tools").select("*").order("name"),
-      supabase.from("shortcuts").select("*").eq("tool_slug", dbSlug).order("category"),
+      supabase.from("shortcuts").select("*").eq("tool_slug", slug).order("category"),
     ]);
     if (!toolRes.error && toolRes.data) initialTool = toolRes.data;
+    if (!toolRes.error && !toolRes.data) toolMissing = true;
     if (!listRes.error && listRes.data) initialList = listRes.data;
     if (!shortcutsRes.error && shortcutsRes.data) initialShortcuts = shortcutsRes.data;
   } catch {
@@ -84,6 +86,7 @@ export default async function SoftwarePage({ params }: { params: Promise<{ slug:
     initialList = undefined;
     initialShortcuts = undefined;
   }
+  if (toolMissing) notFound();
   return (
     <SoftwareClient
       initialTool={initialTool}
