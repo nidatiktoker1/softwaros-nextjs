@@ -264,7 +264,7 @@ const KeyChip = ({ keys }: { keys: string }) => (
   </span>
 );
 
-const SoftwareHub = ({ initialTool, initialList, initialShortcuts }: { initialTool?: any; initialList?: any[]; initialShortcuts?: any[] }) => {
+const SoftwareHub = ({ initialTool, initialList, initialShortcuts, initialReviewsCount }: { initialTool?: any; initialList?: any[]; initialShortcuts?: any[]; initialReviewsCount?: number }) => {
   const { slug } = useParams();
   const slugStr = Array.isArray(slug) ? slug[0] : slug;
   const dbSlug = slugStr;
@@ -427,7 +427,12 @@ const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).sli
       emoji: "⌨",
       desc: `${windowsCount} Windows · ${macCount} Mac`,
     },
-    { to: `/software/${data.slug}/reviews`, label: "Reviews", emoji: "★", desc: "Real user reviews & ratings" },
+    // Hide the Reviews card while the tool has zero reviews, so tool pages do
+    // not link to an empty, noindexed page. Undefined count (fetch failed)
+    // keeps the card, same as before.
+    ...(initialReviewsCount === 0
+      ? []
+      : [{ to: `/software/${data.slug}/reviews`, label: "Reviews", emoji: "★", desc: "Real user reviews & ratings" }]),
     { to: `/software/${data.slug}/pricing`, label: "Pricing", emoji: "$", desc: `${pricing.length} plans · alerts available` },
   ];
 

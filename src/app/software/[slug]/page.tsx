@@ -65,6 +65,7 @@ export default async function SoftwarePage({ params }: { params: Promise<{ slug:
   let initialTool: any = undefined;
   let initialList: any[] | undefined;
   let initialShortcuts: any[] | undefined;
+  let initialReviewsCount: number | undefined;
   let toolMissing = false;
   try {
     const supabase = createClient(
@@ -80,11 +81,21 @@ export default async function SoftwarePage({ params }: { params: Promise<{ slug:
     if (!toolRes.error && !toolRes.data) toolMissing = true;
     if (!listRes.error && listRes.data) initialList = listRes.data;
     if (!shortcutsRes.error && shortcutsRes.data) initialShortcuts = shortcutsRes.data;
+    // Reviews count decides whether the Reviews card shows. On error it stays
+    // undefined and the card keeps showing, same as before.
+    if (initialTool?.id) {
+      const { count, error } = await supabase
+        .from("reviews")
+        .select("id", { count: "exact", head: true })
+        .eq("software_id", initialTool.id);
+      if (!error && typeof count === "number") initialReviewsCount = count;
+    }
   } catch {
     // Server fetch unavailable: client falls back to its browser fetch.
     initialTool = undefined;
     initialList = undefined;
     initialShortcuts = undefined;
+    initialReviewsCount = undefined;
   }
   if (toolMissing) notFound();
   return (
@@ -92,6 +103,7 @@ export default async function SoftwarePage({ params }: { params: Promise<{ slug:
       initialTool={initialTool}
       initialList={initialList}
       initialShortcuts={initialShortcuts}
+      initialReviewsCount={initialReviewsCount}
     />
   );
 }

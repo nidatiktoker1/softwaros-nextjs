@@ -10,15 +10,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
 
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1.0 },
-    { url: `${SITE_URL}/categories`, changeFrequency: "weekly", priority: 0.9 },
-    { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/pricing`, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE_URL}/compare`, changeFrequency: "weekly", priority: 0.6 },
-    { url: `${SITE_URL}/shortcuts`, changeFrequency: "weekly", priority: 0.6 },
-    { url: `${SITE_URL}/blog`, changeFrequency: "weekly", priority: 0.5 },
-    { url: `${SITE_URL}/blog/best-free-video-editing-software-for-pc`, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE_URL}/contact`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE_URL}/` },
+    { url: `${SITE_URL}/categories` },
+    { url: `${SITE_URL}/about` },
+    { url: `${SITE_URL}/pricing` },
+    { url: `${SITE_URL}/compare` },
+    { url: `${SITE_URL}/shortcuts` },
+    { url: `${SITE_URL}/blog` },
+    { url: `${SITE_URL}/blog/best-free-video-editing-software-for-pc` },
+    { url: `${SITE_URL}/contact` },
   ];
 
   // Only include categories that actually have tools (empty ones are noindex'd on-page)
@@ -37,33 +37,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((c) => (categoryCounts.get(c.slug) ?? 0) > 0)
     .map((c) => ({
       url: `${SITE_URL}/category/${c.slug}`,
-      changeFrequency: "weekly",
-      priority: 0.8,
     }));
 
-  const softwareRoutes: MetadataRoute.Sitemap = (tools ?? []).flatMap((t) => [
-    {
-      url: `${SITE_URL}/software/${t.slug}`,
-      lastModified: t.updated_at ? new Date(t.updated_at) : undefined,
-      changeFrequency: "weekly" as const,
-      priority: 0.7,
-    },
-    {
-      url: `${SITE_URL}/software/${t.slug}/pricing`,
-      changeFrequency: "monthly" as const,
-      priority: 0.5,
-    },
-    {
-      url: `${SITE_URL}/software/${t.slug}/shortcuts`,
-      changeFrequency: "monthly" as const,
-      priority: 0.5,
-    },
-    {
-      url: `${SITE_URL}/software/${t.slug}/reviews`,
-      changeFrequency: "monthly" as const,
-      priority: 0.4,
-    },
-  ]);
+  // Main tool pages only. Pricing/shortcuts/reviews subpages stay indexable
+  // where they already rank, but leave the sitemap until their data/content
+  // is verified (Batch 3/6), so crawl focuses on the main pages.
+  const softwareRoutes: MetadataRoute.Sitemap = (tools ?? []).map((t) => ({
+    url: `${SITE_URL}/software/${t.slug}`,
+    lastModified: t.updated_at ? new Date(t.updated_at) : undefined,
+  }));
 
   return [...staticRoutes, ...categoryRoutes, ...softwareRoutes];
 }
