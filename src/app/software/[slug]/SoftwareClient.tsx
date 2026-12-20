@@ -7,7 +7,11 @@ import { Seo } from "@/components/Seo";
 
 type Shortcut = { action: string; keys: string };
 type ShortcutSet = { windows: Shortcut[]; mac?: Shortcut[] };
-type PricingTierExtended = { tier: string; price: number; period: string; description?: string };
+type PricingTierExtended = { tier: string; price: number; period: string; description?: string; currency?: string };
+
+const currencySymbol = (currency?: string) => (currency === "EUR" ? "€" : currency === "GBP" ? "£" : "$");
+const formatCheckedDate = (value?: string | null) =>
+  value ? new Date(`${value}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : null;
 
 type Override = {
   tagline?: string;
@@ -31,8 +35,6 @@ const overrides: Record<string, Override> = {
     about:
       "NordVPN is a Panama-based VPN with 6,000+ servers in 60+ countries. It offers AES-256 encryption and a verified no-logs policy. Best for streaming, privacy, and remote work.",
     bestFor: ["Privacy", "Streaming", "Remote Work", "Security", "Travel"],
-    headlinePrice: "$3.99/mo",
-    freeTier: "No free tier",
     trustScore: 9.2,
     learningCurve: "Easy to learn",
     pros: [
@@ -48,11 +50,6 @@ const overrides: Record<string, Override> = {
       "Occasional drops",
       "No iOS split tunneling",
     ],
-    pricing: [
-      { tier: "Basic", price: 3.99, period: "mo", description: "VPN + malware protection" },
-      { tier: "Plus", price: 4.99, period: "mo", description: "+ password manager" },
-      { tier: "Ultimate", price: 6.99, period: "mo", description: "+ 1TB cloud storage" },
-    ],
     shortcuts: {
       windows: [
         { keys: "Ctrl+Alt+C", action: "Connect" },
@@ -65,9 +62,9 @@ const overrides: Record<string, Override> = {
     },
     totalShortcuts: 27,
     alternatives: [
-      { slug: "expressvpn", name: "ExpressVPN", tagline: "Fastest speeds", price: "$6.67/mo" },
-      { slug: "surfshark", name: "Surfshark", tagline: "Unlimited devices", price: "$2.49/mo" },
-      { slug: "protonvpn", name: "ProtonVPN", tagline: "Best free tier", price: "$4.99/mo" },
+      { slug: "expressvpn", name: "ExpressVPN", tagline: "Fastest speeds", price: "$2.99/mo" },
+      { slug: "surfshark", name: "Surfshark", tagline: "Unlimited devices", price: "$2.09/mo" },
+      { slug: "protonvpn", name: "ProtonVPN", tagline: "Best free tier", price: "Free / $3.49/mo" },
     ],
   },
   expressvpn: {
@@ -75,8 +72,6 @@ const overrides: Record<string, Override> = {
     about:
       "ExpressVPN runs its proprietary Lightway protocol on 3,000+ servers across 105 countries. TrustedServer tech wipes drives on every reboot for maximum privacy, and the apps are some of the most polished in the category — making it a default pick for streaming and travel.",
     bestFor: ["Streaming", "Travel", "Privacy", "Speed", "Support"],
-    headlinePrice: "$6.67/mo",
-    freeTier: "No free tier",
     trustScore: 9.0,
     learningCurve: "Easy",
     pros: [
@@ -92,11 +87,6 @@ const overrides: Record<string, Override> = {
       "Owned by Kape",
       "No free tier",
     ],
-    pricing: [
-      { tier: "1 Month", price: 12.95, period: "mo", description: "$12.95/mo" },
-      { tier: "6 Months", price: 9.99, period: "mo", description: "$9.99/mo" },
-      { tier: "12 Months", price: 6.67, period: "mo", description: "Most popular" },
-    ],
     shortcuts: {
       windows: [
         { keys: "Ctrl+Alt+C", action: "Connect" },
@@ -108,9 +98,9 @@ const overrides: Record<string, Override> = {
     },
     totalShortcuts: 5,
     alternatives: [
-      { slug: "nordvpn", name: "NordVPN", tagline: "Best all-rounder", price: "$3.99/mo" },
-      { slug: "surfshark", name: "Surfshark", tagline: "Unlimited devices", price: "$2.49/mo" },
-      { slug: "protonvpn", name: "ProtonVPN", tagline: "Best free tier", price: "$4.99/mo" },
+      { slug: "nordvpn", name: "NordVPN", tagline: "Best all-rounder", price: "$2.99/mo" },
+      { slug: "surfshark", name: "Surfshark", tagline: "Unlimited devices", price: "$2.09/mo" },
+      { slug: "protonvpn", name: "ProtonVPN", tagline: "Best free tier", price: "Free / $3.49/mo" },
     ],
   },
   figma: {
@@ -373,8 +363,14 @@ const cons = ov.cons ?? (Array.isArray((data as any).cons) ? (data as any).cons 
 
   const headlinePrice =
     ov.headlinePrice ??
-    (pricing[0]?.price === 0 ? "Free" : pricing[0] ? `$${pricing[0].price}/mo` : "—");
-  const freeTier = ov.freeTier ?? (pricing.some((p) => p.price === 0) ? "Free tier available" : "No free tier");
+    (pricing[0]?.price === 0
+      ? "Free"
+      : pricing[0]
+        ? `${currencySymbol(pricing[0].currency)}${pricing[0].price}/${pricing[0].period || "mo"}`
+        : "—");
+  const freeTier =
+    ov.freeTier ?? (pricing.length === 0 ? "—" : pricing.some((p) => p.price === 0) ? "Free tier available" : "No free tier");
+  const priceCheckedOn = formatCheckedDate((data as unknown as { price_checked_at?: string | null }).price_checked_at);
 
   // Count shortcuts from database
   
@@ -416,7 +412,7 @@ const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).sli
       "@type": "Offer",
       name: p.tier,
       price: p.price,
-      priceCurrency: "USD",
+      priceCurrency: p.currency ?? "USD",
     })),
   };
 
@@ -602,7 +598,10 @@ const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).sli
       {/* 5. Pricing tiers */}
       {pricing.length > 0 && (
         <section className="mb-12">
-          <h2 className="text-2xl font-bold mb-5">Pricing</h2>
+          <h2 className="text-2xl font-bold mb-1">Pricing</h2>
+          {priceCheckedOn && (
+            <p className="text-xs text-muted-foreground font-mono mb-5">Prices checked {priceCheckedOn}</p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {pricing.slice(0, 3).map((p, i) => {
               const featured = p.description?.toLowerCase().includes("most popular") || (i === 1 && pricing.length >= 2);
@@ -619,7 +618,7 @@ const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).sli
                   <div className="font-bold text-lg">{p.tier}</div>
                   <div className="mt-2">
                     <span className={`text-3xl font-bold ${featured ? "gradient-text-orange" : ""}`}>
-                      {p.price === 0 ? "Free" : `$${p.price}`}
+                      {p.price === 0 ? "Free" : `${currencySymbol(p.currency)}${p.price}`}
                     </span>
                     {p.price > 0 && <span className="text-muted-foreground text-sm"> /{p.period}</span>}
                   </div>

@@ -26,6 +26,7 @@ export type Software = {
   pricing_data: any;
   starting_price: number | null;
   has_free_tier: boolean | null;
+  price_checked_at: string | null;
   competitors: string[] | any;
   pros: any;
   cons: any;

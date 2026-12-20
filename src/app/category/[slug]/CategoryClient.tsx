@@ -153,10 +153,12 @@ const categoryGuides: Record<string, CategoryGuide> = {
   },
 };
 
-const getPriceLabel = (software: { pricing_data?: { price: number; period: string }[] | any; starting_price?: number | null }) => {
+const currencySymbol = (currency?: string) => (currency === "EUR" ? "€" : currency === "GBP" ? "£" : "$");
+
+const getPriceLabel = (software: { pricing_data?: { price: number; period: string; currency?: string }[] | any; starting_price?: number | null }) => {
   const tiers = Array.isArray(software.pricing_data) ? software.pricing_data : [];
   const price = tiers[0];
-  if (price) return price.price === 0 ? "Free" : `$${price.price}/${price.period}`;
+  if (price) return price.price === 0 ? "Free" : `${currencySymbol(price.currency)}${price.price}/${price.period}`;
   if (typeof software.starting_price === "number") return `$${software.starting_price}/mo`;
   return "—";
 };

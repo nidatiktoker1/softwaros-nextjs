@@ -12,6 +12,10 @@ import { toast } from "@/hooks/use-toast";
 
 const emailSchema = z.string().email().max(255);
 
+const currencySymbol = (currency?: string) => (currency === "EUR" ? "€" : currency === "GBP" ? "£" : "$");
+const formatCheckedDate = (value?: string | null) =>
+  value ? new Date(`${value}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : null;
+
 const PricingPage = ({ initialTool }: { initialTool?: any }) => {
   const { slug: software } = useSoftwareSlug();
   const { data: sw } = useSoftware(software, initialTool);
@@ -53,7 +57,7 @@ const PricingPage = ({ initialTool }: { initialTool?: any }) => {
       "@type": "Offer",
       name: t.tier,
       price: t.price,
-      priceCurrency: "USD",
+      priceCurrency: t.currency ?? "USD",
       url: sw.affiliate_link,
     })),
   } : undefined;
@@ -68,7 +72,9 @@ const PricingPage = ({ initialTool }: { initialTool?: any }) => {
           <span>{sw?.logo}</span> {sw?.name} Pricing
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Up-to-date plans for {sw?.name}.
+          {formatCheckedDate(sw?.price_checked_at)
+            ? `Up-to-date plans for ${sw?.name}. Prices checked ${formatCheckedDate(sw?.price_checked_at)}.`
+            : `Plans for ${sw?.name}.`}
         </p>
       </header>
 
@@ -79,9 +85,10 @@ const PricingPage = ({ initialTool }: { initialTool?: any }) => {
           <div key={t.tier} className="terminal-border p-6">
             <div className="font-mono text-xs uppercase text-muted-foreground">{t.tier}</div>
             <div className="mt-3">
-              <span className="text-4xl font-bold">${t.price}</span>
-              <span className="text-sm text-muted-foreground">/{t.period}</span>
+              <span className="text-4xl font-bold">{t.price === 0 ? "Free" : `${currencySymbol(t.currency)}${t.price}`}</span>
+              {t.price > 0 && <span className="text-sm text-muted-foreground">/{t.period}</span>}
             </div>
+            {t.description && <p className="text-sm text-muted-foreground mt-3">{t.description}</p>}
             {sw.affiliate_link && (
               <a
                 href={sw.affiliate_link}
