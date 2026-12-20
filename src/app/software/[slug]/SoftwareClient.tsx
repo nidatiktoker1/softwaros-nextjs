@@ -466,9 +466,11 @@ const winShortcuts = (verifiedPreview ?? ov.shortcuts?.windows ?? dataShortcuts?
     .map((s: any) => ({
       slug: s.slug,
       name: s.name,
+      // On rewritten pages, never surface another tool's templated DB
+      // description in the alternatives cards.
       tagline:
         ov.alternatives?.find((a) => a.slug === s.slug)?.tagline ??
-        truncateAtWord(s.description ?? "", 90),
+        (content ? "" : truncateAtWord(s.description ?? "", 90)),
       price: s.price_checked_at
         ? s.starting_price
           ? `From $${s.starting_price}/mo`
