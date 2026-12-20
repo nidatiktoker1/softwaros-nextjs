@@ -199,7 +199,7 @@ const overrides: Record<string, Override> = {
       { slug: "coda", name: "Coda", tagline: "Docs that act like apps", price: "$10/mo" },
     ],
   },
-  "vs-code": {
+  "vscode": {
     tagline: "Free code editor by Microsoft",
     about:
       "Visual Studio Code is Microsoft's free, open-source code editor with first-class support for nearly every language via its massive extension marketplace. IntelliSense, integrated Git, and remote development make it the default editor for millions of developers.",
@@ -266,9 +266,8 @@ const KeyChip = ({ keys }: { keys: string }) => (
 
 const SoftwareHub = ({ initialTool, initialList, initialShortcuts }: { initialTool?: any; initialList?: any[]; initialShortcuts?: any[] }) => {
   const { slug } = useParams();
-  // Allow /software/vscode → vs-code in DB
   const slugStr = Array.isArray(slug) ? slug[0] : slug;
-  const dbSlug = slugStr === "vscode" ? "vs-code" : slugStr;
+  const dbSlug = slugStr;
   const { data, isLoading } = useSoftware(dbSlug, initialTool);
   const { data: allSoftware } = useSoftwareList(initialList);
   const { data: dbShortcuts = [] } = useShortcutsForSoftware(data?.slug, initialShortcuts);

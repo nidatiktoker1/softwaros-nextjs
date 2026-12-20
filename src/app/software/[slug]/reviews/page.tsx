@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import ReviewsClient from "./ReviewsClient";
 
@@ -12,7 +13,8 @@ async function fetchToolAndReviews(slug: string) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
   const { data: tool, error } = await supabase.from("tools").select("*").eq("slug", slug).maybeSingle();
-  if (error || !tool) return { tool: undefined, reviews: undefined };
+  if (error) return { tool: undefined, reviews: undefined };
+  if (!tool) return { tool: null, reviews: undefined };
   const { data: reviews } = await supabase
     .from("reviews")
     .select("*")
@@ -55,5 +57,6 @@ export default async function ReviewsPage({ params }: { params: Promise<{ slug: 
     initialTool = undefined;
     initialReviews = undefined;
   }
+  if (initialTool === null) notFound();
   return <ReviewsClient initialTool={initialTool} initialReviews={initialReviews} />;
 }

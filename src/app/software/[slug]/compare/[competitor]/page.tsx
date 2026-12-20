@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import CompareClient from "./CompareClient";
 
@@ -12,7 +13,8 @@ async function fetchTool(slug: string) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
   const { data, error } = await supabase.from("tools").select("*").eq("slug", slug).maybeSingle();
-  return !error && data ? data : undefined;
+  if (error) return undefined;
+  return data ?? null;
 }
 
 export async function generateMetadata(
@@ -52,5 +54,6 @@ export default async function ComparePage({
     initialA = undefined;
     initialB = undefined;
   }
+  if (initialA === null || initialB === null) notFound();
   return <CompareClient initialA={initialA} initialB={initialB} />;
 }
