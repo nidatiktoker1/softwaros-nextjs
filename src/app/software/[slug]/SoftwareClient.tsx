@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useSoftware, useSoftwareList, useShortcutsForSoftware } from "@/hooks/useSoftware";
 import { Seo } from "@/components/Seo";
-import { toolTitleMeta } from "@/lib/seo";
+import { toolTitleMeta, truncateAtWord } from "@/lib/seo";
 
 type Shortcut = { action: string; keys: string };
 type ShortcutSet = { windows: Shortcut[]; mac?: Shortcut[] };
@@ -235,6 +235,38 @@ const overrides: Record<string, Override> = {
   },
 };
 
+/**
+ * Winner-to-money contextual links (Batch 5): pages already earning
+ * impressions link in raw HTML to the category and intent pages we want
+ * ranking. 1-3 natural anchors per page, no link dumps.
+ */
+const INTENT_LINK = {
+  href: "/compare/nordvpn-vs-expressvpn-vs-surfshark",
+  anchor: "NordVPN vs ExpressVPN vs Surfshark: prices compared",
+};
+const VPN_CATEGORY_LINK = { href: "/category/vpn", anchor: "best VPN services compared" };
+const CONTEXTUAL_LINKS: Record<string, { href: string; anchor: string }[]> = {
+  nordvpn: [INTENT_LINK],
+  expressvpn: [INTENT_LINK],
+  surfshark: [INTENT_LINK],
+  "norton-vpn": [INTENT_LINK, VPN_CATEGORY_LINK],
+  "urban-vpn": [INTENT_LINK, VPN_CATEGORY_LINK],
+  strongswan: [INTENT_LINK, VPN_CATEGORY_LINK],
+  astrill: [INTENT_LINK, VPN_CATEGORY_LINK],
+  avg: [
+    { href: "/category/antivirus", anchor: "best antivirus software compared" },
+    { href: "/software/bitdefender", anchor: "Bitdefender antivirus" },
+  ],
+  filen: [
+    { href: "/category/cloud-storage", anchor: "best cloud storage services compared" },
+    { href: "/software/dropbox", anchor: "Dropbox cloud storage" },
+  ],
+  bitwarden: [
+    { href: "/category/password-managers", anchor: "best password managers compared" },
+    { href: "/software/bitwarden/shortcuts", anchor: "Bitwarden keyboard shortcuts" },
+  ],
+};
+
 const StatBox = ({ value, label }: { value: string; label: string }) => (
   <div className="glass p-4 text-center">
     <div className="text-xl md:text-2xl font-bold gradient-text-orange">{value}</div>
@@ -381,19 +413,47 @@ const dataShortcuts = (data?.shortcuts && !Array.isArray(data.shortcuts)) ? data
 const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).slice(0, 5);
   const totalShortcuts = ov.totalShortcuts ?? windowsCount + macCount;
 
-  // Resolve alternatives: prefer overrides, fallback to competitors that exist in DB
-  const altList =
-    ov.alternatives ??
-    (Array.isArray(data.competitors) ? data.competitors : [])
-      .map((c) => (allSoftware ?? []).find((s) => s.slug === c || s.name.toLowerCase() === c.toLowerCase()))
-      .filter(Boolean)
-      .slice(0, 3)
-      .map((s) => ({
-        slug: s!.slug,
-        name: s!.name,
-        tagline: s!.description?.slice(0, 40) ?? "",
-        price: "—",
-      }));
+  // Related tools (Batch 5): server-rendered links to indexable main tool
+  // pages only, never the noindexed compare subpages. Curated override
+  // alternatives first, then DB competitors, then same-category tools by
+  // trust score. Prices shown only for Batch-verified tools
+  // (price_checked_at set); otherwise no price claim.
+  const softwareBySlug = new Map((allSoftware ?? []).map((s: any) => [s.slug, s]));
+  const overrideAltTools = (ov.alternatives ?? [])
+    .map((a) => softwareBySlug.get(a.slug))
+    .filter(Boolean);
+  const competitorTools = (Array.isArray(data.competitors) ? data.competitors : [])
+    .map(
+      (c: string) =>
+        softwareBySlug.get(c) ??
+        (allSoftware ?? []).find((s: any) => s.name.toLowerCase() === c.toLowerCase()),
+    )
+    .filter(Boolean);
+  const sameCategoryTools = (allSoftware ?? [])
+    .filter((s: any) => s.category_slug === data.category_slug && s.slug !== data.slug)
+    .sort((a: any, b: any) => (b.trust_score ?? 0) - (a.trust_score ?? 0));
+  const relatedTools = Array.from(
+    new Map(
+      [...overrideAltTools, ...competitorTools, ...sameCategoryTools]
+        .filter((s: any) => s.slug !== data.slug)
+        .map((s: any) => [s.slug, s]),
+    ).values(),
+  )
+    .slice(0, 6)
+    .map((s: any) => ({
+      slug: s.slug,
+      name: s.name,
+      tagline:
+        ov.alternatives?.find((a) => a.slug === s.slug)?.tagline ??
+        truncateAtWord(s.description ?? "", 90),
+      price: s.price_checked_at
+        ? s.starting_price
+          ? `From $${s.starting_price}/mo`
+          : s.has_free_tier
+            ? "Free tier available"
+            : null
+        : null,
+    }));
 
   // Same generator/overrides as server metadata, so hydration does not
   // overwrite the passed title/meta drafts.
@@ -440,30 +500,48 @@ const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).sli
 
       <Link href="/" className="text-xs font-mono text-muted-foreground hover:text-primary">← cd ..</Link>
       <div className="text-xs font-mono text-muted-foreground mt-2 mb-4">
-        <Link href="/" className="hover:text-primary">Home</Link> <span className="px-2">&gt;</span> {data.category} <span className="px-2">&gt;</span> <span className="text-white font-semibold">{data.name}</span>
+        <Link href="/" className="hover:text-primary">Home</Link> <span className="px-2">&gt;</span>{" "}
+        {data.category_slug ? (
+          <Link href={`/category/${data.category_slug}`} className="hover:text-primary">{data.category}</Link>
+        ) : (
+          data.category
+        )}{" "}
+        <span className="px-2">&gt;</span> <span className="text-white font-semibold">{data.name}</span>
       </div>
 
       <header className="mt-4 mb-8 flex items-start gap-5 flex-wrap">
         <div className="text-6xl">{data.logo}</div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-primary border border-primary/40 px-2 py-0.5 rounded">
-              {data.category}
-            </span>
+            {data.category_slug ? (
+              <Link
+                href={`/category/${data.category_slug}`}
+                className="text-[10px] font-mono uppercase tracking-widest text-primary border border-primary/40 px-2 py-0.5 rounded hover:bg-primary/10 transition"
+              >
+                {data.category}
+              </Link>
+            ) : (
+              <span className="text-[10px] font-mono uppercase tracking-widest text-primary border border-primary/40 px-2 py-0.5 rounded">
+                {data.category}
+              </span>
+            )}
           </div>
           <h1 className="text-4xl md:text-5xl font-bold gradient-text">{data.name}</h1>
           <p className="text-muted-foreground mt-3 max-w-2xl">{ov.tagline ?? data.tagline ?? data.description}</p>
         </div>
       </header>
 
-      {["nordvpn", "expressvpn", "surfshark"].includes(data.slug) && (
-        <p className="mb-8 text-sm">
-          <Link
-            href="/compare/nordvpn-vs-expressvpn-vs-surfshark"
-            className="text-primary hover:underline font-medium"
-          >
-            NordVPN vs ExpressVPN vs Surfshark: prices compared
-          </Link>
+      {CONTEXTUAL_LINKS[data.slug] && (
+        <p className="mb-8 text-sm text-muted-foreground">
+          Related reading:{" "}
+          {CONTEXTUAL_LINKS[data.slug].map((l, i) => (
+            <span key={l.href}>
+              {i > 0 && " · "}
+              <Link href={l.href} className="text-primary hover:underline font-medium">
+                {l.anchor}
+              </Link>
+            </span>
+          ))}
         </p>
       )}
 
@@ -674,25 +752,36 @@ const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).sli
         </section>
       )}
 
-      {/* 7. Alternatives */}
-      {altList.length > 0 && (
+      {/* 7. Related tools / alternatives */}
+      {relatedTools.length > 0 && (
         <section className="mb-12">
-          <h2 className="text-2xl font-bold mb-5">Compare {data.name} With</h2>
+          <h2 className="text-2xl font-bold mb-5">Alternatives to {data.name}</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {altList.map((a) => (
+            {relatedTools.map((a) => (
               <div key={a.slug} className="glass p-5 flex flex-col">
-                <div className="font-bold text-lg">{a.name}</div>
+                <div className="font-bold text-lg">
+                  <Link href={`/software/${a.slug}`} className="hover:text-primary transition">
+                    {a.name}
+                  </Link>
+                </div>
                 <div className="text-xs text-muted-foreground mt-1 flex-1">{a.tagline}</div>
-                <div className="text-sm font-mono text-primary mt-3">{a.price}</div>
+                {a.price && <div className="text-sm font-mono text-primary mt-3">{a.price}</div>}
                 <Link
-                  href={`/software/${data.slug}/compare/${a.slug}`}
+                  href={`/software/${a.slug}`}
                   className="mt-4 inline-flex items-center justify-center h-9 rounded bg-gradient-to-r from-primary to-primary-glow text-primary-foreground text-xs font-mono font-bold hover:shadow-glow transition"
                 >
-                  Compare →
+                  View {a.name} →
                 </Link>
               </div>
             ))}
           </div>
+          {data.category_slug && (
+            <p className="mt-5 text-sm">
+              <Link href={`/category/${data.category_slug}`} className="text-primary hover:underline font-medium">
+                See all {data.category} tools compared
+              </Link>
+            </p>
+          )}
         </section>
       )}
 

@@ -32,12 +32,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     categoryCounts.set(t.category_slug, (categoryCounts.get(t.category_slug) ?? 0) + 1);
   }
 
-  const { data: categories } = await supabase.from("categories").select("slug");
-
-  const categoryRoutes: MetadataRoute.Sitemap = (categories ?? [])
-    .filter((c) => (categoryCounts.get(c.slug) ?? 0) > 0)
-    .map((c) => ({
-      url: `${SITE_URL}/category/${c.slug}`,
+  // Category routes come from the tools themselves: ai-image, ai-chatbots
+  // and design-tools have tools but no categories-table row, so iterating
+  // that table left 53 tools under no sitemap category (Batch 5). Empty
+  // categories have no tools, so they never appear here.
+  const categoryRoutes: MetadataRoute.Sitemap = Array.from(categoryCounts.keys())
+    .sort()
+    .map((slug) => ({
+      url: `${SITE_URL}/category/${slug}`,
     }));
 
   // Main tool pages only. Pricing/shortcuts/reviews subpages stay indexable

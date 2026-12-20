@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Software } from "@/lib/types";
+import { deriveRealCategories } from "@/lib/categories";
 
 export const useSoftwareList = (initialData?: Software[]) =>
   useQuery({
@@ -64,25 +65,36 @@ export type Category = {
   sort_order: number;
 };
 
+/**
+ * Real categories only: derived from the tools, so categories with zero
+ * tools are linked nowhere and tool category_slugs with no categories row
+ * (ai-image, ai-chatbots, design-tools) still get a crawlable category.
+ * See src/lib/categories.ts.
+ */
 export const useCategories = (initialData?: Category[]) =>
   useQuery({
     ...(initialData ? { initialData } : {}),
     queryKey: ["categories"],
     queryFn: async (): Promise<Category[]> => {
-      const { data, error } = await (supabase as any)
-        .from("categories")
-        .select("id,slug,name,icon,sort_order")
-        .order("sort_order", { ascending: true });
-      if (error) {
-        console.error("Categories query error:", error);
-        throw error;
+      const [catsRes, toolsRes] = await Promise.all([
+        (supabase as any)
+          .from("categories")
+          .select("id,slug,name,icon,sort_order")
+          .order("sort_order", { ascending: true }),
+        (supabase as any).from("tools").select("category_slug,category"),
+      ]);
+      if (catsRes.error) {
+        console.error("Categories query error:", catsRes.error);
+        throw catsRes.error;
       }
-      return (data ?? []) as Category[];
+      if (toolsRes.error) throw toolsRes.error;
+      return deriveRealCategories(catsRes.data ?? [], toolsRes.data ?? []) as Category[];
     },
   });
 
-export const useCategoryCounts = () =>
+export const useCategoryCounts = (initialData?: Record<string, number>) =>
   useQuery({
+    ...(initialData ? { initialData } : {}),
     queryKey: ["category-counts"],
     queryFn: async (): Promise<Record<string, number>> => {
       const { data, error } = await (supabase as any).from("tools").select("category_slug");
