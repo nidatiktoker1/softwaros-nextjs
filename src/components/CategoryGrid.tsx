@@ -3,9 +3,17 @@ import { useCategories } from "@/hooks/useSoftware";
 import { useSoftwareList } from "@/hooks/useSoftware";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const CategoryGrid = () => {
-  const { data: cats, isLoading } = useCategories();
-  const { data: software } = useSoftwareList();
+export const CategoryGrid = ({
+  initialCategories,
+  initialList,
+}: {
+  initialCategories?: any[];
+  initialList?: any[];
+}) => {
+  // Server-passed real categories render the links in raw HTML; the hook
+  // derives the same list client-side (empty categories linked nowhere).
+  const { data: cats, isLoading } = useCategories(initialCategories);
+  const { data: software } = useSoftwareList(initialList);
 
   const counts = useMemo(() => {
     const m = new Map<string, number>();

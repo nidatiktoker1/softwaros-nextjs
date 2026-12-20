@@ -163,7 +163,11 @@ const ShortcutsPage = ({ initialTool, initialShortcuts }: { initialTool?: any; i
       <nav className="text-xs font-mono text-muted-foreground mb-4 flex flex-wrap gap-2 items-center">
         <Link href="/" className="hover:text-primary">Home</Link>
         <span>›</span>
-        <span>{data.category}</span>
+        {data.category_slug ? (
+          <Link href={`/category/${data.category_slug}`} className="hover:text-primary">{data.category}</Link>
+        ) : (
+          <span>{data.category}</span>
+        )}
         <span>›</span>
         <Link href={basePath ?? `/software/${data.slug}`} className="hover:text-primary">{data.name}</Link>
         <span>›</span>

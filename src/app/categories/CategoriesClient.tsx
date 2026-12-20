@@ -4,16 +4,22 @@ import { useCategories, useCategoryCounts } from "@/hooks/useSoftware";
 import { Seo } from "@/components/Seo";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function CategoriesPage() {
-  const { data: categories = [], isLoading: categoriesLoading } = useCategories();
-  const { data: counts = {}, isLoading: countsLoading } = useCategoryCounts();
+export default function CategoriesPage({
+  initialCategories,
+  initialCounts,
+}: {
+  initialCategories?: any[];
+  initialCounts?: Record<string, number>;
+}) {
+  const { data: categories = [], isLoading: categoriesLoading } = useCategories(initialCategories);
+  const { data: counts = {}, isLoading: countsLoading } = useCategoryCounts(initialCounts);
   const isLoading = categoriesLoading || countsLoading;
 
   return (
     <div className="min-h-screen bg-background">
       <Seo
-        title="All Software Categories — SoftwareOS"
-        description="Browse every software category on SoftwareOS, from VPNs and design tools to project management and AI tools. Compare paid and open-source options side by side."
+        title="Software Categories: Compare Tools by Category | SoftwareOS"
+        description="Browse software categories on SoftwareOS, from VPN and antivirus to AI chatbots and design tools. Compare tools side by side with pricing and shortcuts."
         canonical="https://softwareoshub.com/categories"
       />
 
@@ -28,7 +34,7 @@ export default function CategoriesPage() {
             Browse Every Category
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl">
-            SoftwareOS organizes every tool we track into {categories.length || "27"} categories, each
+            SoftwareOS organizes every tool we track into {categories.length} categories, each
             covering both commercial and open-source options. Pick a category below to compare tools,
             see real pricing, and read shortcuts for the apps you actually use.
           </p>

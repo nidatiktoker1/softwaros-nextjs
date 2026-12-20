@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import CategoryClient from "./CategoryClient";
 import { SITE_URL, buildMetadata, categoryTitleMeta, CATEGORY_DESCRIPTIONS } from "@/lib/seo";
+import { deriveRealCategories, DERIVED_CATEGORY_NAMES } from "@/lib/categories";
 
 
 function prettyName(slug: string): string {
@@ -18,6 +19,7 @@ function prettyName(slug: string): string {
     "analytics-bi": "Analytics & BI", "presentation": "Presentation Tools",
     "automation": "No-Code & Automation", "writing": "Writing & Grammar",
     "accounting": "Accounting & Finance", "ecommerce": "E-commerce",
+    ...DERIVED_CATEGORY_NAMES,
   };
   return names[slug] ?? slug.split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
@@ -70,7 +72,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
-    const [toolsRes, catsRes] = await Promise.all([
+    const [toolsRes, catsRes, allToolsRes] = await Promise.all([
       supabase
         .from("tools")
         .select("*")
@@ -80,9 +82,14 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         .from("categories")
         .select("id,slug,name,icon,sort_order")
         .order("sort_order", { ascending: true }),
+      supabase.from("tools").select("category_slug,category"),
     ]);
     if (!toolsRes.error && toolsRes.data) initialTools = toolsRes.data;
-    if (!catsRes.error && catsRes.data) initialCategories = catsRes.data;
+    // Real categories derived from the tools, so ai-image / ai-chatbots /
+    // design-tools resolve by name and empty categories are not linked.
+    if (!catsRes.error && catsRes.data && !allToolsRes.error && allToolsRes.data) {
+      initialCategories = deriveRealCategories(catsRes.data, allToolsRes.data);
+    }
     if (!toolsRes.error && toolsRes.data && !catsRes.error && catsRes.data) {
       const knownCategory = catsRes.data.some((c: any) => c.slug === slug);
       if (!knownCategory && toolsRes.data.length === 0) categoryMissing = true;

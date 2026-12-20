@@ -34,7 +34,7 @@ const Counter = ({ to, suffix = "" }: { to: number; suffix?: string }) => {
   );
 };
 
-const Home = ({ initialList }: { initialList?: any[] }) => {
+const Home = ({ initialList, initialCategories }: { initialList?: any[]; initialCategories?: any[] }) => {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("all");
   const [page, setPage] = useState(0);
@@ -221,7 +221,53 @@ const Home = ({ initialList }: { initialList?: any[] }) => {
       </section>
 
       {/* CATEGORIES */}
-      <CategoryGrid />
+      <CategoryGrid initialCategories={initialCategories} initialList={initialList} />
+
+      {/* ALL TOOLS INDEX: server-rendered links to every tool, grouped by
+          category, so discovery never depends on the JS load-more grid. */}
+      {(data ?? []).length > 0 && (
+        <section id="all-tools" className="container py-20 border-t border-border">
+          <div className="reveal mb-10">
+            <p className="text-primary text-xs font-mono mb-2">$ ls ./apps/all</p>
+            <h2 className="text-3xl md:text-4xl font-bold gradient-text">All tools, A to Z</h2>
+            <p className="text-muted-foreground mt-2 max-w-xl">
+              Every tool on SoftwareOS, grouped by category.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            {Array.from(
+              (data ?? []).reduce((groups: Map<string, any[]>, s: any) => {
+                const key = s.category_slug ?? "other";
+                if (!groups.has(key)) groups.set(key, []);
+                groups.get(key)!.push(s);
+                return groups;
+              }, new Map<string, any[]>()),
+            )
+              .sort((a, b) => (a[1][0]?.category ?? a[0]).localeCompare(b[1][0]?.category ?? b[0]))
+              .map(([slug, tools]) => (
+                <div key={slug}>
+                  <h3 className="font-bold mb-3">
+                    <Link href={`/category/${slug}`} className="hover:text-primary transition">
+                      {tools[0]?.category ?? slug}
+                    </Link>
+                    <span className="text-xs font-mono text-muted-foreground ml-2">{tools.length}</span>
+                  </h3>
+                  <ul className="space-y-1.5 text-sm">
+                    {[...tools]
+                      .sort((a, b) => a.name.localeCompare(b.name))
+                      .map((s) => (
+                        <li key={s.id}>
+                          <Link href={`/software/${s.slug}`} className="text-muted-foreground hover:text-primary transition">
+                            {s.name}
+                          </Link>
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              ))}
+          </div>
+        </section>
+      )}
 
       {/* HOW IT WORKS */}
       <HowItWorks />

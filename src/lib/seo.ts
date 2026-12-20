@@ -251,4 +251,7 @@ export const CATEGORY_DESCRIPTIONS: Record<string, string> = {
   automation: "Compare the best no-code and automation tools for workflow automation and app building. Pricing and feature comparisons.",
   writing: "Compare the best writing and grammar tools for content creation and editing. Pricing and feature comparisons.",
   presentation: "Compare the best presentation tools for building slides and decks. Pricing, templates, and collaboration feature comparisons.",
+  "ai-image": "Compare AI image generators side by side, including Midjourney, DALL-E 3 and Leonardo.AI. Pricing, free tiers, features and shortcuts compared.",
+  "ai-chatbots": "Compare AI chatbots side by side, including ChatGPT, Claude and Gemini. Pricing, free tiers, features and shortcuts compared.",
+  "design-tools": "Compare design tools side by side, including Figma, Canva and Sketch. Pricing, free tiers, features and shortcuts compared.",
 };
