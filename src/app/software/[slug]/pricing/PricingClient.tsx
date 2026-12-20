@@ -6,6 +6,7 @@ import { useSoftware } from "@/hooks/useSoftware";
 import { useSoftwareSlug } from "@/hooks/useSoftwareSlug";
 import { supabase } from "@/integrations/supabase/client";
 import { Seo } from "@/components/Seo";
+import { subpageTitleMeta } from "@/lib/seo";
 import { SoftwareTabs } from "@/components/SoftwareTabs";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
@@ -46,8 +47,10 @@ const PricingPage = ({ initialTool }: { initialTool?: any }) => {
     toast({ title: "Subscribed", description: `We'll email you when ${sw.name} pricing drops.` });
   };
 
-  const seoTitle = `${sw?.name ?? software} Pricing 2026 — Plans, Alerts & Best Deal | SoftwareOS`;
-  const seoDesc = `Current ${sw?.name ?? software} pricing tiers, monthly cost, and free alternatives. Get notified when the price drops.`;
+  const { title: seoTitle, description: seoDesc } = subpageTitleMeta(
+    "pricing",
+    sw ?? { slug: software, name: software }
+  );
 
   const schema = sw ? {
     "@context": "https://schema.org",

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSoftware, useShortcutsForSoftware } from "@/hooks/useSoftware";
 import { useSoftwareSlug } from "@/hooks/useSoftwareSlug";
 import { Seo } from "@/components/Seo";
+import { subpageTitleMeta } from "@/lib/seo";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -140,8 +141,7 @@ const ShortcutsPage = ({ initialTool, initialShortcuts }: { initialTool?: any; i
   if (isLoading) return <div className="container py-12 font-mono text-muted-foreground">$ loading...</div>;
   if (!data) return <div className="container py-12">Not found. <Link href="/" className="text-primary">← home</Link></div>;
 
-  const title = `${data.name} Keyboard Shortcuts 2026 — Complete List`;
-  const description = `Complete list of ${data.name} keyboard shortcuts with copy-ready combos and categories.`;
+  const { title, description } = subpageTitleMeta("shortcuts", data);
 
   const schema = {
     "@context": "https://schema.org",

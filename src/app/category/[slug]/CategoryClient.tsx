@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { useCategories, useSoftwareByCategory, type Category } from "@/hooks/useSoftware";
 import type { Software } from "@/lib/types";
 import { Seo } from "@/components/Seo";
+import { categoryTitleMeta, CATEGORY_DESCRIPTIONS } from "@/lib/seo";
 import { Skeleton } from "@/components/ui/skeleton";
 
 type FAQItem = { question: string; answer: string };
@@ -213,8 +214,12 @@ const Category = ({ initialTools, initialCategories }: { initialTools?: Software
   return (
     <div className="container py-16">
       <Seo
-        title={`Best ${prettyName} Software 2026 — SoftwareOS`}
-        description={`Compare the best ${prettyName} software. Shortcuts, pricing, reviews and AI-powered comparisons.`}
+        {...categoryTitleMeta(
+          slug ?? "",
+          prettyName,
+          CATEGORY_DESCRIPTIONS[slug ?? ""] ??
+            `Compare the best ${prettyName} software. Shortcuts, pricing, reviews and AI-powered comparisons on SoftwareOS.`
+        )}
         canonical={`https://softwareoshub.com/category/${slug}`}
       />
 
@@ -234,6 +239,16 @@ const Category = ({ initialTools, initialCategories }: { initialTools?: Software
         <p className="text-muted-foreground max-w-3xl">
           {`Hand-picked ${prettyName} apps with shortcuts, pricing and AI comparisons.`}
         </p>
+        {slug === "vpn" && (
+          <p className="mt-4 text-sm">
+            <Link
+              href="/compare/nordvpn-vs-expressvpn-vs-surfshark"
+              className="text-primary hover:underline font-medium"
+            >
+              NordVPN vs ExpressVPN vs Surfshark: prices compared
+            </Link>
+          </p>
+        )}
       </section>
 
       {isLoading ? (

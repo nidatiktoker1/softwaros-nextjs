@@ -5,6 +5,7 @@ import { useSoftware } from "@/hooks/useSoftware";
 import { useSoftwareSlug } from "@/hooks/useSoftwareSlug";
 import { getPersonaName } from "@/lib/ai-personas";
 import { Seo } from "@/components/Seo";
+import { compareTitleMeta } from "@/lib/seo";
 import { SoftwareTabs } from "@/components/SoftwareTabs";
 import { TypingAnimation } from "@/components/TypingAnimation";
 import { Button } from "@/components/ui/button";
@@ -380,8 +381,7 @@ const ComparePage = ({ initialA, initialB }: { initialA?: any; initialB?: any })
   const aTrustScore = (a.data?.trust_score?.toString() ?? "—");
   const bTrustScore = (b.data?.trust_score?.toString() ?? "—");
   
-  const title = `${aName} vs ${bName} | 4-AI Council Verdict | SoftwareOS`;
-  const description = `AI-powered comparison of ${aName} and ${bName} analyzed by Groq (2x), Mistral, and OpenRouter.`;
+  const { title, description } = compareTitleMeta(aName, bName);
 
   const schema = {
     "@context": "https://schema.org",

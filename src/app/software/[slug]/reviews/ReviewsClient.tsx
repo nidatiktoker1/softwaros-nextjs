@@ -6,6 +6,7 @@ import { useSoftware } from "@/hooks/useSoftware";
 import { useSoftwareSlug } from "@/hooks/useSoftwareSlug";
 import { supabase } from "@/integrations/supabase/client";
 import { Seo } from "@/components/Seo";
+import { subpageTitleMeta } from "@/lib/seo";
 import { SoftwareTabs } from "@/components/SoftwareTabs";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -101,8 +102,10 @@ const ReviewsPage = ({ initialTool, initialReviews }: { initialTool?: any; initi
 
   const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
 
-  const seoTitle = `${sw?.name ?? software} Reviews — Real User Verdicts | SoftwareOS`;
-  const seoDesc = `Read and submit ${sw?.name ?? software} reviews. ${reviews.length} ratings, average ${avg.toFixed(1)}/5.`;
+  const { title: seoTitle, description: seoDesc } = subpageTitleMeta(
+    "reviews",
+    sw ?? { slug: software, name: software }
+  );
 
   const schema = sw && reviews.length > 0 ? {
     "@context": "https://schema.org",
