@@ -28,18 +28,26 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { slug } = await params;
   let tool: any;
+  let reviews: any[] | undefined;
   try {
     const r = await fetchToolAndReviews(slug);
     tool = r.tool;
+    reviews = r.reviews;
   } catch {
     tool = undefined;
+    reviews = undefined;
   }
   const name = tool?.name ?? slug;
   const title = `${name} Reviews 2026 — User Ratings & Feedback | SoftwareOS`;
   const description = `Real user reviews of ${name}: ratings, pros and cons, team experiences and use cases — read and share reviews on SoftwareOS.`;
+  // Empty reviews pages are noindex until real reviews exist. Only when the
+  // fetch succeeded and returned zero rows: on DB error reviews is undefined
+  // and the page stays indexable, so an outage cannot noindex everything.
+  const noReviews = Array.isArray(reviews) && reviews.length === 0;
   return {
     title,
     description,
+    ...(noReviews ? { robots: { index: false, follow: true } } : {}),
     alternates: { canonical: `${SITE_URL}/software/${slug}/reviews` },
     openGraph: { title, description, url: `${SITE_URL}/software/${slug}/reviews`, type: "website" },
   };

@@ -31,7 +31,13 @@ export const Seo = ({ title, description, canonical, noindex, schema }: Props) =
       setMetaTag("property", "og:title", title);
       setMetaTag("name", "twitter:title", title);
     }
-    setMetaTag("name", "robots", noindex ? "noindex, follow" : "index, follow");
+    // Only write the robots meta when the caller explicitly decides. Server
+    // metadata owns noindex for empty reviews/compare/category pages, and an
+    // unconditional client write would flip it back to "index, follow" after
+    // hydration. No robots meta means index, follow by default.
+    if (noindex !== undefined) {
+      setMetaTag("name", "robots", noindex ? "noindex, follow" : "index, follow");
+    }
 
     if (canonical) {
       let link = document.querySelector('link[rel="canonical"]');

@@ -60,9 +60,28 @@ export async function generateMetadata(
   const description = categoryDescriptions[slug]
     ?? `Compare the best ${name} software. Shortcuts, pricing, reviews and AI-powered comparisons on SoftwareOS.`;
 
+  // Empty categories are noindex, decided server-side so the robots meta is
+  // in the raw HTML. Only on a successful count of zero: on DB error the
+  // page stays indexable.
+  let emptyCategory = false;
+  try {
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    const { count, error } = await supabase
+      .from("tools")
+      .select("slug", { count: "exact", head: true })
+      .eq("category_slug", slug);
+    if (!error && count === 0) emptyCategory = true;
+  } catch {
+    emptyCategory = false;
+  }
+
   return {
     title: `Best ${name} Software 2026 — Compare Tools, Pricing & Shortcuts | SoftwareOS`,
     description,
+    ...(emptyCategory ? { robots: { index: false, follow: true } } : {}),
     alternates: { canonical: `${SITE_URL}/category/${slug}` },
     openGraph: {
       title: `Best ${name} Software 2026 — SoftwareOS`,

@@ -35,6 +35,9 @@ export async function generateMetadata(
   return {
     title,
     description,
+    // Compare content is not wired to verified data yet (Batch 6), so these
+    // pages stay out of the index until then.
+    robots: { index: false, follow: true },
     alternates: { canonical: `${SITE_URL}/software/${slug}/compare/${competitor}` },
     openGraph: { title, description, url: `${SITE_URL}/software/${slug}/compare/${competitor}`, type: "website" },
   };

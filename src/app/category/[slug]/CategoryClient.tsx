@@ -214,7 +214,6 @@ const Category = ({ initialTools, initialCategories }: { initialTools?: Software
         title={`Best ${prettyName} Software 2026 — SoftwareOS`}
         description={`Compare the best ${prettyName} software. Shortcuts, pricing, reviews and AI-powered comparisons.`}
         canonical={`https://softwareoshub.com/category/${slug}`}
-        noindex={!isLoading && software.length === 0}
       />
 
       <nav className="text-xs font-mono text-muted-foreground mb-4 flex flex-wrap gap-2">
