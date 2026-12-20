@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import ShortcutsClient from "./ShortcutsClient";
 
 import { SITE_URL, buildMetadata, subpageTitleMeta } from "@/lib/seo";
+import { getVerifiedShortcuts } from "@/content/tools";
 
 export const dynamic = "force-dynamic";
 
@@ -54,5 +55,28 @@ export default async function ShortcutsPage({ params }: { params: Promise<{ slug
     initialShortcuts = undefined;
   }
   if (initialTool === null) notFound();
-  return <ShortcutsClient initialTool={initialTool} initialShortcuts={initialShortcuts} />;
+  const verified = getVerifiedShortcuts(slug);
+  const faqSchema =
+    verified && verified.faqs.length > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: verified.faqs.map((faq) => ({
+            "@type": "Question",
+            name: faq.q,
+            acceptedAnswer: { "@type": "Answer", text: faq.a },
+          })),
+        }
+      : null;
+  return (
+    <>
+      {faqSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        />
+      )}
+      <ShortcutsClient initialTool={initialTool} initialShortcuts={initialShortcuts} />
+    </>
+  );
 }

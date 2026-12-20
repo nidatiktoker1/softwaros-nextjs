@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import SoftwareClient from "./SoftwareClient";
 import { SITE_URL, buildMetadata, toolTitleMeta } from "@/lib/seo";
+import { getToolContent } from "@/content/tools";
 
 async function getToolBySlug(slug: string) {
   const supabase = createClient(
@@ -75,12 +76,35 @@ export default async function SoftwarePage({ params }: { params: Promise<{ slug:
     initialReviewsCount = undefined;
   }
   if (toolMissing) notFound();
+  // Batch 6: FAQPage schema server-rendered in raw HTML, matching the
+  // visible FAQs exactly (rule 11). Only for rewritten tools.
+  const content = getToolContent(slug);
+  const faqSchema =
+    content && content.faqs.length > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: content.faqs.map((faq) => ({
+            "@type": "Question",
+            name: faq.q,
+            acceptedAnswer: { "@type": "Answer", text: faq.a },
+          })),
+        }
+      : null;
   return (
-    <SoftwareClient
-      initialTool={initialTool}
-      initialList={initialList}
-      initialShortcuts={initialShortcuts}
-      initialReviewsCount={initialReviewsCount}
-    />
+    <>
+      {faqSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        />
+      )}
+      <SoftwareClient
+        initialTool={initialTool}
+        initialList={initialList}
+        initialShortcuts={initialShortcuts}
+        initialReviewsCount={initialReviewsCount}
+      />
+    </>
   );
 }

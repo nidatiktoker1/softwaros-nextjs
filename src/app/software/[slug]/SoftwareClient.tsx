@@ -5,6 +5,8 @@ import { useState, useEffect } from "react";
 import { useSoftware, useSoftwareList, useShortcutsForSoftware } from "@/hooks/useSoftware";
 import { Seo } from "@/components/Seo";
 import { toolTitleMeta, truncateAtWord } from "@/lib/seo";
+import { getToolContent, getVerifiedShortcuts, verifiedShortcutCount } from "@/content/tools";
+import { ToolContentSections, ToolContentFaqs } from "@/components/ToolContent";
 
 type Shortcut = { action: string; keys: string };
 type ShortcutSet = { windows: Shortcut[]; mac?: Shortcut[] };
@@ -370,14 +372,22 @@ const SoftwareHub = ({ initialTool, initialList, initialShortcuts, initialReview
   if (!data) return notFound();
 
   const ov = overrides[data.slug] ?? {};
-  const trust = ov.trustScore ?? (data as unknown as { trust_score?: number }).trust_score ?? null;
+  // Batch 6: rewritten tools render from a content module at the passed
+  // standard. Tools without a module render exactly as before.
+  const content = getToolContent(data.slug);
+  const verifiedShortcuts = getVerifiedShortcuts(data.slug);
+  const trust = content?.hideTrustScore
+    ? null
+    : ov.trustScore ?? (data as unknown as { trust_score?: number }).trust_score ?? null;
   const learning = ov.learningCurve ?? (data as unknown as { learning_curve?: string }).learning_curve ?? "Medium";
   const pros = ov.pros ?? (Array.isArray((data as any).pros) ? (data as any).pros : []);
 const cons = ov.cons ?? (Array.isArray((data as any).cons) ? (data as any).cons : []);
   
-  // Handle pricing_data from database (can be array or object with tiers)
-  let pricing = ov.pricing ?? [];
-  if (!ov.pricing) {
+  // Handle pricing_data from database (can be array or object with tiers).
+  // A content module's verified tiers win over DB pricing_data so an
+  // unverified placeholder price can never render on a rewritten page.
+  let pricing = content?.pricing ?? ov.pricing ?? [];
+  if (!content?.pricing && !ov.pricing) {
     if (Array.isArray(data.pricing_data)) {
       pricing = data.pricing_data;
     } else if (data.pricing_data?.tiers && Array.isArray(data.pricing_data.tiers)) {
@@ -395,6 +405,7 @@ const cons = ov.cons ?? (Array.isArray((data as any).cons) ? (data as any).cons 
   pricing = pricing as PricingTierExtended[];
 
   const headlinePrice =
+    content?.headlinePrice ??
     ov.headlinePrice ??
     (pricing[0]?.price === 0
       ? "Free"
@@ -402,16 +413,28 @@ const cons = ov.cons ?? (Array.isArray((data as any).cons) ? (data as any).cons 
         ? `${currencySymbol(pricing[0].currency)}${pricing[0].price}/${pricing[0].period || "mo"}`
         : "—");
   const freeTier =
-    ov.freeTier ?? (pricing.length === 0 ? "—" : pricing.some((p) => p.price === 0) ? "Free tier available" : "No free tier");
-  const priceCheckedOn = formatCheckedDate((data as unknown as { price_checked_at?: string | null }).price_checked_at);
+    content?.freeTier ??
+    ov.freeTier ??
+    (pricing.length === 0 ? "—" : pricing.some((p) => p.price === 0) ? "Free tier available" : "No free tier");
+  const priceCheckedOn =
+    formatCheckedDate((data as unknown as { price_checked_at?: string | null }).price_checked_at) ??
+    content?.priceCheckedLabel ??
+    null;
 
   // Count shortcuts from database
   
  const windowsCount = Array.isArray(dbShortcuts) ? dbShortcuts.filter((s: any) => s.os === 'windows').length : 0;
 const macCount = Array.isArray(dbShortcuts) ? dbShortcuts.filter((s: any) => s.os === 'mac').length : 0;
 const dataShortcuts = (data?.shortcuts && !Array.isArray(data.shortcuts)) ? data.shortcuts as any : null;
-const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).slice(0, 5);
-  const totalShortcuts = ov.totalShortcuts ?? windowsCount + macCount;
+const verifiedPreview = verifiedShortcuts
+    ? verifiedShortcuts.groups[0].rows
+        .filter((r) => !r.windows.startsWith("Create your own"))
+        .map((r) => ({ keys: r.windows, action: r.action }))
+    : null;
+const winShortcuts = (verifiedPreview ?? ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).slice(0, 5);
+  const totalShortcuts = verifiedShortcuts
+    ? verifiedShortcutCount(verifiedShortcuts)
+    : ov.totalShortcuts ?? windowsCount + macCount;
 
   // Related tools (Batch 5): server-rendered links to indexable main tool
   // pages only, never the noindexed compare subpages. Curated override
@@ -465,7 +488,7 @@ const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).sli
     "@type": "SoftwareApplication",
     name: data.name,
     applicationCategory: data.category,
-    description: ov.about ?? data.description,
+    description: content?.directAnswer ?? ov.about ?? data.description,
     operatingSystem: "Windows, macOS",
     aggregateRating: trust
       ? { "@type": "AggregateRating", ratingValue: trust, bestRating: 10, ratingCount: 100 }
@@ -479,12 +502,21 @@ const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).sli
   };
 
   const sections = [
-    {
-      to: `/software/${data.slug}/shortcuts`,
-      label: "Shortcuts",
-      emoji: "⌨",
-      desc: `${windowsCount} Windows · ${macCount} Mac`,
-    },
+    // Hide the Shortcuts card on rewritten pages until real shortcuts are
+    // verified (no "0 Windows · 0 Mac" claim). Verified sets show the
+    // real count.
+    ...(content?.hideShortcutsCard && !verifiedShortcuts
+      ? []
+      : [
+          {
+            to: `/software/${data.slug}/shortcuts`,
+            label: "Shortcuts",
+            emoji: "⌨",
+            desc: verifiedShortcuts
+              ? `${totalShortcuts} verified shortcuts`
+              : `${windowsCount} Windows · ${macCount} Mac`,
+          },
+        ]),
     // Hide the Reviews card while the tool has zero reviews, so tool pages do
     // not link to an empty, noindexed page. Undefined count (fetch failed)
     // keeps the card, same as before.
@@ -526,8 +558,10 @@ const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).sli
               </span>
             )}
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold gradient-text">{data.name}</h1>
-          <p className="text-muted-foreground mt-3 max-w-2xl">{ov.tagline ?? data.tagline ?? data.description}</p>
+          <h1 className="text-4xl md:text-5xl font-bold gradient-text">{content?.h1 ?? data.name}</h1>
+          <p className="text-muted-foreground mt-3 max-w-2xl leading-relaxed">
+            {content?.directAnswer ?? ov.tagline ?? data.tagline ?? data.description}
+          </p>
         </div>
       </header>
 
@@ -563,22 +597,36 @@ const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).sli
       <section className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-12">
         <StatBox value={headlinePrice} label="Price" />
         <StatBox value={freeTier} label="Free tier" />
-        <StatBox value={learning} label="Ease" />
-        {producthuntData ? (
-          <StatBox value={`${producthuntData.rating || 0}★`} label="Product Hunt" />
+        {content ? (
+          <>
+            <StatBox value={String(pricing.length)} label="Plans" />
+            <StatBox value={priceCheckedOn ?? "—"} label="Prices checked" />
+          </>
         ) : (
-          <StatBox value={trust ? `${Number(trust).toFixed(1)}/10` : "—"} label="Trust score" />
+          <>
+            <StatBox value={learning} label="Ease" />
+            {producthuntData ? (
+              <StatBox value={`${producthuntData.rating || 0}★`} label="Product Hunt" />
+            ) : (
+              <StatBox value={trust ? `${Number(trust).toFixed(1)}/10` : "—"} label="Trust score" />
+            )}
+          </>
         )}
       </section>
 
+      {/* 2. Content module sections (Batch 6) replace About/best-for/pros-cons */}
+      {content && <ToolContentSections content={content} includeFaqs={false} />}
+
       {/* 2. About */}
+      {!content && (
       <section className="mb-10">
         <h2 className="text-2xl font-bold mb-3">About {data.name}</h2>
         <p className="text-muted-foreground leading-relaxed max-w-3xl">{ov.about ?? data.description}</p>
       </section>
 
+      )}
       {/* 3. Best for tags */}
-      {(ov.bestFor || (Array.isArray(data.best_for_tags) && data.best_for_tags.length > 0)) && (
+      {!content && (ov.bestFor || (Array.isArray(data.best_for_tags) && data.best_for_tags.length > 0)) && (
         <section className="mb-12">
           <h3 className="text-sm font-mono uppercase tracking-widest text-muted-foreground mb-3">Best for</h3>
           <div className="flex flex-wrap gap-2">
@@ -595,7 +643,7 @@ const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).sli
       )}
 
       {/* 4. Pros & cons */}
-      {(pros.length > 0 || cons.length > 0) && (
+      {!content && (pros.length > 0 || cons.length > 0) && (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-12">
           <div className="glass p-6">
             <h3 className="font-bold mb-4 text-green-400">Pros</h3>
@@ -730,6 +778,8 @@ const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).sli
           </div>
         </section>
       )}
+
+      {content && <ToolContentFaqs content={content} />}
 
       {/* 6. Shortcuts preview */}
       {winShortcuts.length > 0 && (
