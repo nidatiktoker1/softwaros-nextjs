@@ -15,11 +15,14 @@ async function fetchToolAndReviews(slug: string) {
   const { data: tool, error } = await supabase.from("tools").select("*").eq("slug", slug).maybeSingle();
   if (error) return { tool: undefined, reviews: undefined };
   if (!tool) return { tool: null, reviews: undefined };
-  const { data: reviews } = await supabase
+  // Reviews are keyed by software_slug in the DB (there is no software_id
+  // column; querying it errors and the count reads as unknown).
+  const { data: reviews, error: reviewsError } = await supabase
     .from("reviews")
     .select("*")
-    .eq("software_id", (tool as any).id)
+    .eq("software_slug", slug)
     .order("created_at", { ascending: false });
+  if (reviewsError) return { tool, reviews: undefined };
   return { tool, reviews: reviews ?? undefined };
 }
 
