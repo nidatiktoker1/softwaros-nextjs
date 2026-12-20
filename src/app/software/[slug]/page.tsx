@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import SoftwareClient from "./SoftwareClient";
-
-const SITE_URL = "https://softwareoshub.com";
+import { SITE_URL, buildMetadata, toolTitleMeta } from "@/lib/seo";
 
 async function getToolBySlug(slug: string) {
   const supabase = createClient(
@@ -12,7 +11,7 @@ async function getToolBySlug(slug: string) {
   );
   const { data } = await supabase
     .from("tools")
-    .select("name, description, category, category_slug, logo_url, starting_price, has_free_tier")
+    .select("slug, name, description, category, category_slug, logo_url, starting_price, has_free_tier, price_checked_at")
     .eq("slug", slug)
     .single();
   return data;
@@ -28,34 +27,13 @@ export async function generateMetadata(
     return { title: "Software — SoftwareOS" };
   }
 
-  const priceStr = tool.has_free_tier
-    ? "Free tier available"
-    : tool.starting_price
-    ? `From $${tool.starting_price}/mo`
-    : "";
-
-  const title = `${tool.name} Review 2026 — Shortcuts, Pricing & Comparisons | SoftwareOS`;
-  const description = tool.description
-    ? `${tool.description.slice(0, 140)}... ${priceStr ? `${priceStr}.` : ""} Compare ${tool.name} with alternatives on SoftwareOS.`
-    : `${tool.name}: keyboard shortcuts, real pricing, user reviews, and AI-powered comparisons. ${priceStr}`;
-
-  return {
+  const { title, description } = toolTitleMeta(tool);
+  return buildMetadata({
     title,
     description,
-    alternates: { canonical: `${SITE_URL}/software/${slug}` },
-    openGraph: {
-      title,
-      description,
-      url: `${SITE_URL}/software/${slug}`,
-      type: "website",
-      images: tool.logo_url ? [{ url: tool.logo_url, width: 128, height: 128, alt: tool.name }] : [],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-    },
-  };
+    canonical: `${SITE_URL}/software/${slug}`,
+    ogType: "tool",
+  });
 }
 
 export const dynamic = "force-dynamic";

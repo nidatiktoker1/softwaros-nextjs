@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import ShortcutsClient from "./ShortcutsClient";
 
-const SITE_URL = "https://softwareoshub.com";
+import { SITE_URL, buildMetadata, subpageTitleMeta } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -26,22 +26,18 @@ export async function generateMetadata(
   { params }: { params: Promise<{ slug: string }> }
 ): Promise<Metadata> {
   const { slug } = await params;
-  let toolName: string | undefined;
+  let tool: any;
   try {
-    const { tool } = await fetchToolAndShortcuts(slug);
-    toolName = tool?.name;
+    tool = (await fetchToolAndShortcuts(slug)).tool;
   } catch {
-    toolName = undefined;
+    tool = undefined;
   }
-  const name = toolName ?? slug;
-  const title = `${name} Keyboard Shortcuts 2026 — Windows & Mac | SoftwareOS`;
-  const description = `Complete keyboard shortcuts for ${name}: Windows and Mac key combinations, productivity hotkeys, and quick reference tables on SoftwareOS.`;
-  return {
-    title,
-    description,
-    alternates: { canonical: `${SITE_URL}/software/${slug}/shortcuts` },
-    openGraph: { title, description, url: `${SITE_URL}/software/${slug}/shortcuts`, type: "website" },
-  };
+  const meta = subpageTitleMeta("shortcuts", tool ?? { slug, name: slug });
+  return buildMetadata({
+    ...meta,
+    canonical: `${SITE_URL}/software/${slug}/shortcuts`,
+    ogType: "tool",
+  });
 }
 
 export default async function ShortcutsPage({ params }: { params: Promise<{ slug: string }> }) {

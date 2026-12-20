@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import PricingClient from "./PricingClient";
 
-const SITE_URL = "https://softwareoshub.com";
+import { SITE_URL, buildMetadata, subpageTitleMeta } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -27,15 +27,12 @@ export async function generateMetadata(
   } catch {
     tool = undefined;
   }
-  const name = tool?.name ?? slug;
-  const title = `${name} Pricing 2026 — Plans, Costs & Free Tier | SoftwareOS`;
-  const description = `${name} pricing in 2026: plans, monthly and yearly costs, free tier availability and what each plan includes — compared on SoftwareOS.`;
-  return {
-    title,
-    description,
-    alternates: { canonical: `${SITE_URL}/software/${slug}/pricing` },
-    openGraph: { title, description, url: `${SITE_URL}/software/${slug}/pricing`, type: "website" },
-  };
+  const meta = subpageTitleMeta("pricing", tool ?? { slug, name: slug });
+  return buildMetadata({
+    ...meta,
+    canonical: `${SITE_URL}/software/${slug}/pricing`,
+    ogType: "tool",
+  });
 }
 
 export default async function PricingPage({ params }: { params: Promise<{ slug: string }> }) {

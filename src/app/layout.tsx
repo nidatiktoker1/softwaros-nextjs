@@ -3,6 +3,7 @@ import { NavBar } from "@/components/NavBar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Providers } from "@/components/Providers";
 import "@/globals.css";
+import { SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://softwareoshub.com"),
@@ -17,12 +18,14 @@ export const metadata: Metadata = {
     description:
       "Discover, compare, and read reviews for 180+ software tools. AI-powered comparisons, master shortcuts, track pricing.",
     type: "website",
+    images: [{ url: `${SITE_URL}/og/default.png`, width: 1200, height: 630, alt: "SoftwareOS" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "SoftwareOS — Shortcuts, Comparisons & Pricing for Every App",
     description:
       "Discover, compare, and read reviews for 180+ software tools. AI-powered comparisons, master shortcuts, track pricing.",
+    images: [`${SITE_URL}/og/default.png`],
   },
 };
 

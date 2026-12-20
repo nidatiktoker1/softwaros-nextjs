@@ -10,11 +10,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
 
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${SITE_URL}/` },
+    { url: SITE_URL },
     { url: `${SITE_URL}/categories` },
     { url: `${SITE_URL}/about` },
     { url: `${SITE_URL}/pricing` },
     { url: `${SITE_URL}/compare` },
+    { url: `${SITE_URL}/compare/nordvpn-vs-expressvpn-vs-surfshark` },
     { url: `${SITE_URL}/shortcuts` },
     { url: `${SITE_URL}/blog` },
     { url: `${SITE_URL}/blog/best-free-video-editing-software-for-pc` },

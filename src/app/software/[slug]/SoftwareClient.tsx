@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useSoftware, useSoftwareList, useShortcutsForSoftware } from "@/hooks/useSoftware";
 import { Seo } from "@/components/Seo";
+import { toolTitleMeta } from "@/lib/seo";
 
 type Shortcut = { action: string; keys: string };
 type ShortcutSet = { windows: Shortcut[]; mac?: Shortcut[] };
@@ -394,8 +395,9 @@ const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).sli
         price: "—",
       }));
 
-  const title = `${data.name} — Shortcuts, Reviews, Pricing & AI Comparisons | SoftwareOS`;
-  const description = `Everything about ${data.name}: keyboard shortcuts (Windows + Mac), real user reviews, current pricing tiers, and 4-AI head-to-head comparisons.`;
+  // Same generator/overrides as server metadata, so hydration does not
+  // overwrite the passed title/meta drafts.
+  const { title, description } = toolTitleMeta(data);
   const url = `https://softwareoshub.com/software/${slug}`;
 
   const schema = {
@@ -453,6 +455,17 @@ const winShortcuts = (ov.shortcuts?.windows ?? dataShortcuts?.windows ?? []).sli
           <p className="text-muted-foreground mt-3 max-w-2xl">{ov.tagline ?? data.tagline ?? data.description}</p>
         </div>
       </header>
+
+      {["nordvpn", "expressvpn", "surfshark"].includes(data.slug) && (
+        <p className="mb-8 text-sm">
+          <Link
+            href="/compare/nordvpn-vs-expressvpn-vs-surfshark"
+            className="text-primary hover:underline font-medium"
+          >
+            NordVPN vs ExpressVPN vs Surfshark: prices compared
+          </Link>
+        </p>
+      )}
 
       {/* 3 feature cards */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-12">

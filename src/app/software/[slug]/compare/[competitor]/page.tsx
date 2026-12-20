@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import CompareClient from "./CompareClient";
 
-const SITE_URL = "https://softwareoshub.com";
+import { SITE_URL, buildMetadata, compareTitleMeta } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -30,17 +30,15 @@ export async function generateMetadata(
   }
   const nameA = a?.name ?? slug;
   const nameB = b?.name ?? competitor;
-  const title = `${nameA} vs ${nameB} 2026 — Full Comparison | SoftwareOS`;
-  const description = `${nameA} vs ${nameB} compared: features, pricing, shortcuts, trust scores and which one fits your workflow — side-by-side on SoftwareOS.`;
-  return {
-    title,
-    description,
-    // Compare content is not wired to verified data yet (Batch 6), so these
-    // pages stay out of the index until then.
-    robots: { index: false, follow: true },
-    alternates: { canonical: `${SITE_URL}/software/${slug}/compare/${competitor}` },
-    openGraph: { title, description, url: `${SITE_URL}/software/${slug}/compare/${competitor}`, type: "website" },
-  };
+  // Compare subpage content is not wired to verified data yet (Batch 6),
+  // so these stay out of the index until then. The Batch 4 intent page
+  // under /compare/ is separate and indexable.
+  return buildMetadata({
+    ...compareTitleMeta(nameA, nameB),
+    canonical: `${SITE_URL}/software/${slug}/compare/${competitor}`,
+    ogType: "compare",
+    noindex: true,
+  });
 }
 
 export default async function ComparePage({
