@@ -79,6 +79,23 @@ export default async function SoftwarePage({ params }: { params: Promise<{ slug:
   // Batch 6: FAQPage schema server-rendered in raw HTML, matching the
   // visible FAQs exactly (rule 11). Only for rewritten tools.
   const content = getToolContent(slug);
+  // Batch 6 chunk 2 payload cleanup: on rewritten pages the templated DB
+  // description/pros/cons/tags render nowhere visible, so strip them from
+  // the server payload instead of shipping boilerplate in embedded JSON.
+  if (content) {
+    if (initialTool) {
+      initialTool = {
+        ...initialTool,
+        description: undefined,
+        pros: undefined,
+        cons: undefined,
+        best_for_tags: undefined,
+      };
+    }
+    if (initialList) {
+      initialList = initialList.map((t: any) => ({ ...t, description: undefined }));
+    }
+  }
   const faqSchema =
     content && content.faqs.length > 0
       ? {
