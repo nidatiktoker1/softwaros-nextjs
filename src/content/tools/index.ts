@@ -4,6 +4,8 @@ import { bitwardenContent, bitwardenShortcuts } from "./bitwarden";
 import { nortonVpnContent } from "./norton-vpn";
 import { strongswanContent } from "./strongswan";
 import { urbanVpnContent } from "./urban-vpn";
+import { filenContent } from "./filen";
+import { astrillContent } from "./astrill";
 
 export type { ToolContent, VerifiedShortcuts } from "./types";
 
@@ -17,6 +19,8 @@ const TOOL_CONTENT: Record<string, ToolContent> = {
   "norton-vpn": nortonVpnContent,
   strongswan: strongswanContent,
   "urban-vpn": urbanVpnContent,
+  filen: filenContent,
+  astrill: astrillContent,
 };
 
 const VERIFIED_SHORTCUTS: Record<string, VerifiedShortcuts> = {
