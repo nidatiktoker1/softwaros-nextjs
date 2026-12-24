@@ -417,8 +417,8 @@ const cons = ov.cons ?? (Array.isArray((data as any).cons) ? (data as any).cons 
     ov.freeTier ??
     (pricing.length === 0 ? "—" : pricing.some((p) => p.price === 0) ? "Free tier available" : "No free tier");
   const priceCheckedOn =
-    formatCheckedDate((data as unknown as { price_checked_at?: string | null }).price_checked_at) ??
     content?.priceCheckedLabel ??
+    formatCheckedDate((data as unknown as { price_checked_at?: string | null }).price_checked_at) ??
     null;
 
   // Count shortcuts from database

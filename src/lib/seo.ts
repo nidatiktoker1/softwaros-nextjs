@@ -89,7 +89,7 @@ export const TOOL_META_OVERRIDES: Record<string, { title: string; description: s
   "urban-vpn": {
     title: "UrbanVPN Review 2026: Free Plan and Premium Price",
     description:
-      "UrbanVPN review 2026: what the free plan includes, Premium from $2.56/mo checked 20 Dec 2026, pros, cons and alternatives compared side by side.",
+      "UrbanVPN review 2026: what the free plan includes, Premium from $4.95/mo billed $59.40 a year checked 24 Dec 2026, pros, cons and alternatives compared.",
   },
   filen: {
     title: "Filen Review 2026: Cloud Storage Pricing and Features",
@@ -118,12 +118,12 @@ export const CATEGORY_META_OVERRIDES: Record<string, { title: string; descriptio
   vpn: {
     title: "Best VPN Services 2026: Prices Compared",
     description:
-      "Compare the best VPN services for 2026 with prices checked 20 Dec 2026, real free tiers marked honestly, plus streaming and privacy notes.",
+      "Compare the best VPN services for 2026 with vendor prices checked 20 Dec 2026 where verified, real free tiers marked honestly, plus privacy notes.",
   },
   antivirus: {
     title: "Best Antivirus Software 2026: Prices Compared",
     description:
-      "Compare antivirus software for 2026 with vendor checked pricing, real free plans marked, and yearly prices shown where vendors bill per year.",
+      "Compare antivirus software for 2026 with prices checked 20 Dec 2026 where verified, real free plans marked, and yearly prices shown where vendors bill yearly.",
   },
 };
 
