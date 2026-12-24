@@ -6,6 +6,9 @@ import { strongswanContent } from "./strongswan";
 import { urbanVpnContent } from "./urban-vpn";
 import { filenContent } from "./filen";
 import { astrillContent } from "./astrill";
+import { nordvpnContent } from "./nordvpn";
+import { expressvpnContent } from "./expressvpn";
+import { surfsharkContent } from "./surfshark";
 
 export type { ToolContent, VerifiedShortcuts } from "./types";
 
@@ -21,6 +24,9 @@ const TOOL_CONTENT: Record<string, ToolContent> = {
   "urban-vpn": urbanVpnContent,
   filen: filenContent,
   astrill: astrillContent,
+  nordvpn: nordvpnContent,
+  expressvpn: expressvpnContent,
+  surfshark: surfsharkContent,
 };
 
 const VERIFIED_SHORTCUTS: Record<string, VerifiedShortcuts> = {
